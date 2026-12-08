@@ -3,6 +3,7 @@ package dev.fweigel.shulkerboxutils;
 import dev.fweigel.mobutils.core.client.ui.ModOptionsList;
 import dev.fweigel.mobutils.core.client.ui.ModOptionsList.CardSpec;
 import dev.fweigel.mobutils.core.client.ui.ModSettingsScreen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -28,7 +29,6 @@ public class ShulkerBoxUtilsScreen extends ModSettingsScreen {
 
     @Override
     protected void addOptions(ModOptionsList list) {
-        // ── Row 1: Badge (left) | World Icon (right) ──────────────────────────
         list.addSplitCard(
             CardSpec.image(() -> ShulkerBoxUtilsConfig.isBadgeEnabled()    ? IMG_BADGE_ON : IMG_BADGE_OFF),
             buildHalfButton(this::getBadgeLabel, () -> {
@@ -42,7 +42,6 @@ public class ShulkerBoxUtilsScreen extends ModSettingsScreen {
             })
         );
 
-        // ── Row 2: Fill Indicator (left) | Contents Preview (right) ──────────
         list.addSplitCard(
             CardSpec.image(() -> ShulkerBoxUtilsConfig.isFillIndicatorEnabled()   ? IMG_FILL_ON : IMG_FILL_OFF),
             buildHalfButton(this::getFillLabel, () -> {
@@ -56,14 +55,15 @@ public class ShulkerBoxUtilsScreen extends ModSettingsScreen {
             })
         );
 
-        // ── Uniform only (full-width) ─────────────────────────────────────────
         list.addWide(buildWideButton(this::getUniformOnlyLabel, () -> {
             ShulkerBoxUtilsConfig.toggleUniformOnly();
             ShulkerBoxUtilsStorage.save();
         }));
-    }
 
-    // ── Utilities ──────────────────────────────────────────────────────────────
+        list.addWide(buildWideButton(
+                () -> Component.translatable("shulkerboxutils.screen.search", ContainerIndex.placedContainerCount()),
+                () -> Minecraft.getInstance().setScreenAndShow(new ContainerSearchScreen())));
+    }
 
     private static Identifier id(String path) {
         return Identifier.parse("shulkerboxutils:textures/gui/preview/" + path);
@@ -72,8 +72,6 @@ public class ShulkerBoxUtilsScreen extends ModSettingsScreen {
     private String state(boolean b) {
         return Component.translatable(b ? "shulkerboxutils.state.on" : "shulkerboxutils.state.off").getString();
     }
-
-    // ── Label suppliers ────────────────────────────────────────────────────────
 
     private Component getBadgeLabel() {
         return Component.translatable("shulkerboxutils.screen.badge.card",

@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.fweigel.mobutils.core.client.util.ItemStackUtils;
 import dev.fweigel.shulkerboxutils.ShulkerBoxUtilsCache;
 import dev.fweigel.shulkerboxutils.ShulkerBoxUtilsConfig;
+import dev.fweigel.shulkerboxutils.ContainerIndexer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -53,18 +54,16 @@ public class ShulkerBoxRendererMixin {
         boolean hasAny = hasAnyItem(blockEntity);
 
         if (hasAny && !ShulkerBoxUtilsCache.SCREEN_AUTHORITATIVE.contains(pos)) {
-            // Only seed from block entity data if the screen has never provided an authoritative
-            // value for this position. The client-side BE is stale for closed boxes.
             ItemStack firstItem = getFirstItem(blockEntity);
             ShulkerBoxUtilsCache.ITEMS.put(pos, firstItem.copy());
+            if (blockEntity.getLevel() != null) {
+                ShulkerBoxUtilsCache.DIMENSIONS.put(pos, ContainerIndexer.dimensionId(blockEntity.getLevel()));
+            }
             if (!ShulkerBoxUtilsCache.IS_UNIFORM.containsKey(pos)) {
                 boolean uniform = !ItemStackUtils.getUniformItem(blockEntity).isEmpty();
                 ShulkerBoxUtilsCache.IS_UNIFORM.put(pos, uniform);
             }
         }
-        // Never clear the cache here: the client-side block entity appears empty for closed
-        // boxes because inventory packets only go to the open container, not to the BE itself.
-        // Screen events (ShulkerBoxUtilsClient) are responsible for clearing cache entries.
     }
 
     @Inject(
@@ -85,6 +84,7 @@ public class ShulkerBoxRendererMixin {
 
         var level = Minecraft.getInstance().level;
         if (level == null) return;
+        if (!ShulkerBoxUtilsCache.inDimension(renderState.blockPos, ContainerIndexer.dimensionId(level))) return;
 
         ItemStackRenderState itemRenderState = new ItemStackRenderState();
         spResolver.updateForTopItem(itemRenderState, firstItem, ItemDisplayContext.FIXED, level, null, 0);
@@ -115,41 +115,35 @@ public class ShulkerBoxRendererMixin {
         return false;
     }
 
-    /**
-     * Positions and rotates the item so it sits on the face the shulker lid opens toward,
-     * oriented exactly like an item frame placed on that face, and moves with the lid as it opens.
-     */
     @Unique
     private static void applyFaceTransform(PoseStack poseStack, Direction dir, float progress) {
-        double o = 0.01; // tiny gap to avoid z-fighting
-        double lid = progress * 0.5; // lid travels ~0.5 blocks at full open
+        double zFightingGap = 0.01;
+        double lid = progress * 0.5;
         switch (dir) {
             case UP -> {
-                poseStack.translate(0.5, 1.0 + lid + o, 0.5);
+                poseStack.translate(0.5, 1.0 + lid + zFightingGap, 0.5);
                 poseStack.rotateDegrees(Axis.XP, -90);
             }
             case DOWN -> {
-                poseStack.translate(0.5, -lid - o, 0.5);
+                poseStack.translate(0.5, -lid - zFightingGap, 0.5);
                 poseStack.rotateDegrees(Axis.XP, 90);
             }
             case NORTH -> {
-                poseStack.translate(0.5, 0.5, -lid - o);
+                poseStack.translate(0.5, 0.5, -lid - zFightingGap);
                 poseStack.rotateDegrees(Axis.YP, 180);
             }
             case SOUTH -> {
-                poseStack.translate(0.5, 0.5, 1.0 + lid + o);
-                // no rotation — item face already points toward Z+ (south)
+                poseStack.translate(0.5, 0.5, 1.0 + lid + zFightingGap);
             }
             case EAST -> {
-                poseStack.translate(1.0 + lid + o, 0.5, 0.5);
+                poseStack.translate(1.0 + lid + zFightingGap, 0.5, 0.5);
                 poseStack.rotateDegrees(Axis.YP, 90);
             }
             case WEST -> {
-                poseStack.translate(-lid - o, 0.5, 0.5);
+                poseStack.translate(-lid - zFightingGap, 0.5, 0.5);
                 poseStack.rotateDegrees(Axis.YP, -90);
             }
         }
-        // Undo the 180°Y mirror baked into ItemDisplayContext.FIXED
         poseStack.rotateDegrees(Axis.YP, 180);
         poseStack.scale(0.5f, 0.5f, 0.5f);
     }

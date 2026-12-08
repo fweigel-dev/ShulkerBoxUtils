@@ -1,8 +1,10 @@
 {
   "key.shulkerboxutils.config": "Open Shulker Box Utils",
+  "key.shulkerboxutils.search": "Open Item Index Search",
   "key.category.shulkerboxutils.general": "Shulker Box Utils",
 
   "shulkerboxutils.screen.title": "Shulker Box Utils",
+  "shulkerboxutils.screen.search": "Search Item Index (%s containers)",
 
   "shulkerboxutils.screen.badge.card": "Inv. Badge: %s",
   "shulkerboxutils.screen.world_icon.card": "World Icon: %s",
@@ -14,5 +16,14 @@
   "shulkerboxutils.screen.badge_mode.first": "First Item",
 
   "shulkerboxutils.state.on": "ON",
-  "shulkerboxutils.state.off": "OFF"
+  "shulkerboxutils.state.off": "OFF",
+
+  "shulkerboxutils.search.title": "Item Index Search",
+  "shulkerboxutils.search.hint": "Search items...",
+  "shulkerboxutils.search.select_hint": "Select an item",
+  "shulkerboxutils.search.empty": "No containers indexed yet — open some chests, barrels or shulker boxes!",
+  "shulkerboxutils.search.no_match": "No items match your search.",
+  "shulkerboxutils.search.carried": "Inventory",
+  "shulkerboxutils.search.clear_compact": "Clear (%s)",
+  "shulkerboxutils.search.clear_tooltip": "Clear all in-world container highlights"
 }

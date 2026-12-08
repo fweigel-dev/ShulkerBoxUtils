@@ -3,27 +3,48 @@ package dev.fweigel.shulkerboxutils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class ShulkerBoxUtilsCache {
 
-    /** First non-empty item in each placed shulker box. */
-    public static final ConcurrentHashMap<BlockPos, ItemStack> ITEMS = new ConcurrentHashMap<>();
+    public static final Map<BlockPos, ItemStack> ITEMS = new ConcurrentHashMap<>();
+    public static final Map<BlockPos, Boolean> IS_UNIFORM = new ConcurrentHashMap<>();
+    public static final Set<BlockPos> SCREEN_AUTHORITATIVE = ConcurrentHashMap.newKeySet();
+    public static final Map<BlockPos, String> DIMENSIONS = new ConcurrentHashMap<>();
 
-    /** True when all items in the box are the same type (or it's empty). */
-    public static final ConcurrentHashMap<BlockPos, Boolean> IS_UNIFORM = new ConcurrentHashMap<>();
-
-    /**
-     * Positions whose cache values were set by an open screen event (authoritative).
-     * The renderer mixin will NOT overwrite these with stale block-entity data.
-     */
-    public static final Set<BlockPos> SCREEN_AUTHORITATIVE =
-            Collections.newSetFromMap(new ConcurrentHashMap<>());
-
-    // Set when the player right-clicks a shulker box — cleared after screen closes
-    public static BlockPos pendingPos = null;
+    public static volatile BlockPos openedShulkerPos = null;
 
     private ShulkerBoxUtilsCache() {}
+
+    public static boolean inDimension(BlockPos pos, String dim) {
+        String knownDim = DIMENSIONS.get(pos);
+        return knownDim == null || knownDim.equals(dim);
+    }
+
+    public static void put(BlockPos pos, String dim, ItemStack item, boolean uniform) {
+        ITEMS.put(pos, item);
+        IS_UNIFORM.put(pos, uniform);
+        if (dim != null) DIMENSIONS.put(pos, dim);
+    }
+
+    public static void forgetContents(BlockPos pos) {
+        ITEMS.remove(pos);
+        IS_UNIFORM.remove(pos);
+        DIMENSIONS.remove(pos);
+    }
+
+    public static void remove(BlockPos pos) {
+        forgetContents(pos);
+        SCREEN_AUTHORITATIVE.remove(pos);
+    }
+
+    public static void clear() {
+        ITEMS.clear();
+        IS_UNIFORM.clear();
+        SCREEN_AUTHORITATIVE.clear();
+        DIMENSIONS.clear();
+        openedShulkerPos = null;
+    }
 }

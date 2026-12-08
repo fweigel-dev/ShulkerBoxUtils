@@ -21,11 +21,6 @@ import java.util.function.Consumer;
 @Mixin(ItemStack.class)
 public class ShulkerContainerTooltipMixin {
 
-    /**
-     * When Contents Preview is active, suppress the vanilla "N items inside" description
-     * that ItemContainerContents adds via the CONTAINER component. The preview tooltip
-     * already shows everything visually, so the text is redundant.
-     */
     @Inject(
         method = "addToTooltip(Lnet/minecraft/core/component/DataComponentType;Lnet/minecraft/world/item/Item$TooltipContext;Lnet/minecraft/world/item/component/TooltipDisplay;Ljava/util/function/Consumer;Lnet/minecraft/world/item/TooltipFlag;)V",
         at = @At("HEAD"),
